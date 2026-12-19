@@ -1,0 +1,137 @@
+============================================================
+YOLOv8 CUSTOM MODEL TRAINING WORKFLOW (WASHER DETECTION)
+FIEM AUTOMATION - COMPLETE STEP-BY-STEP GUIDE
+============================================================
+
+STEP 1: INSTALL LIBRARIES
+-------------------------
+python -m pip install ultralytics opencv-python labelImg
+
+(Optional) C drive full ho to E drive pe config set karo:
+os.environ["YOLO_CONFIG_DIR"] = r"E:\YOLOConfig"
+
+STEP 2: FOLDER STRUCTURE BANAO
+------------------------------
+E:\yolov8\
+|-- images\
+|   |-- train\    (80% images)
+|   `-- val\      (20% images)
+|-- labels\
+|   |-- train\    (.txt files)
+|   `-- val\
+|-- data.yaml
+`-- runs\
+
+STEP 3: IMAGES COLLECT KARO
+---------------------------
+- Har object ki 100-150 images (alag angle, lighting, position)
+- Practice ke liye 5 images bhi kaafi hain (3 OK + 2 NG)
+- Naam simple rakho: 1.jpg, 2.jpg, 3.jpg... (train), 5.jpg (val)
+
+STEP 4: LABELING (LabelImg)
+---------------------------
+Terminal me chalao:
+labelImg
+
+Steps:
+1. Open Dir -> E:\yolov8\images\train
+2. Change Save Dir -> E:\yolov8\labels\train
+3. Format select karo: YOLO
+4. W dabao -> washer ke around box banao
+5. Class name likho: washer -> OK
+6. Ctrl+S se save karo
+7. D dabao -> Next Image -> repeat
+
+Note: Har object ka alag box, class hamesha same (washer)
+
+STEP 5: data.yaml BANAO
+------------------------
+Notepad me ye content likho:
+
+path: E:/yolov8
+train: images/train
+val: images/val
+
+names:
+  0: washer
+
+Save karte waqt file name quotes me do: "data.yaml"
+(Quotes zaroori hain, warna .txt lag jayega)
+
+STEP 6: TRAINING SCRIPT (train_custom.py)
+-----------------------------------------
+import os
+os.environ["YOLO_CONFIG_DIR"] = r"E:\YOLOConfig"
+
+from ultralytics import YOLO
+
+model = YOLO("yolov8n.pt")
+
+results = model.train(
+    data=r"E:\yolov8\data.yaml",
+    epochs=150,
+    imgsz=640,
+    batch=4,
+    device="cpu",
+    mosaic=0.0,
+    project=r"E:\yolov8\runs",
+    name="washer_model_v2"
+)
+
+Run karo:
+python train_custom.py
+
+Output model:
+E:\yolov8\runs\washer_model_v2\weights\best.pt
+
+STEP 7: INFERENCE TEST (test_washer.py)
+---------------------------------------
+import os
+os.environ["YOLO_CONFIG_DIR"] = r"E:\YOLOConfig"
+
+from ultralytics import YOLO
+
+model = YOLO(r"E:\yolov8\runs\washer_model_v2\weights\best.pt")
+results = model(r"E:\yolov8\images\val\5.jpg", conf=0.15)
+
+os.makedirs(r"E:\YOLOOutput", exist_ok=True)
+for r in results:
+    r.save(filename=r"E:\YOLOOutput\washer_result.jpg")
+    print(f"Detections: {len(r.boxes)}")
+    for box in r.boxes:
+        print(f"Class: {r.names[int(box.cls[0])]}, Conf: {float(box.conf[0]):.2f}")
+
+Run karo:
+python test_washer.py
+
+STEP 8: GITHUB PAR UPLOAD KARO
+------------------------------
+Upload karne wali files:
+- train_custom.py
+- test_washer.py
+- data.yaml
+- README.md / YOLO_WORKFLOW.txt
+
+.gitignore me ye daalo:
+__pycache__/
+*.cache
+*.jpg
+*.png
+runs/*/weights/last.pt
+
+STEP 9: QUICK COMMANDS
+----------------------
+python train_custom.py     (Training)
+python test_washer.py      (Inference)
+
+============================================================
+TROUBLESHOOTING
+============================================================
+- FileNotFoundError: image ka path/naam check karo
+- no detections: conf kam karo (conf=0.01) aur check karo
+- 50 fake detections: epochs badhao (150), mosaic=0 karo
+- data.yaml.txt ban raha hai: Notepad me "data.yaml" quotes me save karo
+
+============================================================
+END OF WORKFLOW
+============================================================
